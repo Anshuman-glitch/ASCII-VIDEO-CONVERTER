@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ASCII Video Player</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: #000;
+            color: #0f0;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 20px;
+            color: #0f0;
+            text-shadow: 0 0 10px #0f0;
+        }
+
+        .controls {
+            background: #111;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 1px solid #0f0;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #0f0;
+        }
+
+        input[type="file"],
+        input[type="range"],
+        input[type="number"],
+        select,
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #000;
+            color: #0f0;
+            border: 1px solid #0f0;
+            border-radius: 4px;
+            font-family: 'Courier New', monospace;
+        }
+
+        input[type="range"] {
+            cursor: pointer;
+        }
+
+        button {
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.3s;
+        }
+
+        button:hover {
+            background: #0f0;
+            color: #000;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .button-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 10px;
+        }
+
+        #asciiOutput {
+            background: #000;
+            padding: 10px;
+            border: 1px solid #0f0;
+            border-radius: 8px;
+            overflow: hidden;
+            white-space: pre;
+            line-height: 0.65;
+            font-size: 8px;
+            letter-spacing: 0;
+            text-align: center;
+            min-height: 400px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .info {
+            background: #111;
+            padding: 10px;
+            border-radius: 8px;
+            margin-top: 20px;
+            border: 1px solid #0f0;
+            font-size: 12px;
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        video {
+            display: none;
+        }
+
+        .status {
+            text-align: center;
+            padding: 10px;
+            color: #0f0;
+        }
+
+        @media (max-width: 768px) {
+            #asciiOutput {
+                font-size: 6px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1> ASCII VIDEO PLAYER </h1>
+        
+        <div class="controls">
+            <div class="control-group">
+                <label for="videoFile">Select Video File:</label>
+                <input type="file" id="videoFile" accept="video/*">
+            </div>
+
+            <div class="control-group">
+                <label for="width">Width: <span id="widthValue">100</span> characters</label>
+                <input type="range" id="width" min="40" max="200" value="100">
+            </div>
+
+            <div class="control-group">
+                <label for="fps">FPS: <span id="fpsValue">24</span></label>
+                <input type="range" id="fps" min="1" max="60" value="24">
+            </div>
+
+            <div class="control-group">
+                <label for="charset">ASCII Character Set:</label>
+                <select id="charset">
+                    <option value=" .:-=+*#%@">Standard (10 chars)</option>
+                    <option value=" .'`^\",:;Il!i><~+_-?][}{1)(|\/tfjrxnuvczXYUJCLQ0OZmwqpdbkhao*#MW&8%B@$">Detailed (70 chars)</option>
+                    <option value=" .,:;ox%#@">Simple (9 chars)</option>
+                    <option value=" ░▒▓█">Blocks</option>
+                </select>
+            </div>
+
+            <div class="control-group">
+                <label for="invert">
+                    <input type="checkbox" id="invert" style="width: auto;">
+                    Invert Colors
+                </label>
+            </div>
+
+            <div class="button-group">
+                <button id="playBtn" disabled>▶ Play</button>
+                <button id="pauseBtn" disabled>⏸ Pause</button>
+                <button id="stopBtn" disabled>⏹ Stop</button>
+                <button id="downloadBtn" disabled>💾 Download ASCII</button>
+            </div>
+        </div>
+
+        <div class="status" id="status">Upload a video to start</div>
+
+        <div id="asciiOutput">No video loaded</div>
+
+        <div class="info">
+            <strong>📝 Instructions:</strong><br>
+            1. Upload a video file (MP4, WebM, etc.)<br>
+            2. Adjust width and FPS settings<br>
+            3. Click Play to start ASCII conversion<br>
+            4. Works best with short videos and simple scenes<br>
+            <br>
+            <strong>⚙ Tips:</strong> Lower width = faster performance | Higher FPS = smoother playback
+        </div>
+    </div>
+
+    <video id="videoElement"></video>
+
+    <script>
+        const videoFile = document.getElementById('videoFile');
+        const videoElement = document.getElementById('videoElement');
+        const asciiOutput = document.getElementById('asciiOutput');
+        const playBtn = document.getElementById('playBtn');
+        const pauseBtn = document.getElementById('pauseBtn');
+        const stopBtn = document.getElementById('stopBtn');
+        const downloadBtn = document.getElementById('downloadBtn');
+        const widthSlider = document.getElementById('width');
+        const fpsSlider = document.getElementById('fps');
+        const widthValue = document.getElementById('widthValue');
+        const fpsValue = document.getElementById('fpsValue');
+        const charsetSelect = document.getElementById('charset');
+        const invertCheckbox = document.getElementById('invert');
+        const statusDiv = document.getElementById('status');
+
+        let canvas, ctx;
+        let animationId;
+        let isPlaying = false;
+        let targetFps = 24;
+        let recordedFrames = [];
+        let isRecording = false;
+
+        // Initialize canvas
+        canvas = document.createElement('canvas');
+        ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+        // Update slider values
+        widthSlider.addEventListener('input', (e) => {
+            widthValue.textContent = e.target.value;
+        });
+
+        fpsSlider.addEventListener('input', (e) => {
+            fpsValue.textContent = e.target.value;
+            targetFps = parseInt(e.target.value);
+        });
+
+        // Load video file
+        videoFile.addEventListener('change', (e) => {
+            const file = e.target.files[0];
+            if (file) {
+                const url = URL.createObjectURL(file);
+                videoElement.src = url;
+                videoElement.load();
+                
+                videoElement.onloadedmetadata = () => {
+                    statusDiv.textContent = 'Video loaded: ' + file.name + ' (' + videoElement.duration.toFixed(1) + 's)';
+                    playBtn.disabled = false;
+                    stopBtn.disabled = false;
+                    downloadBtn.disabled = false;
+                };
+            }
+        });
+
+        // Convert frame to ASCII
+        function frameToAscii(width) {
+            const chars = charsetSelect.value.split('');
+            const invert = invertCheckbox.checked;
+            
+            // Calculate height maintaining aspect ratio
+            const aspectRatio = videoElement.videoHeight / videoElement.videoWidth;
+            const height = Math.floor(width * aspectRatio * 0.55);
+
+            canvas.width = width;
+            canvas.height = height;
+
+            // Draw current video frame
+            ctx.drawImage(videoElement, 0, 0, width, height);
+            const imageData = ctx.getImageData(0, 0, width, height);
+            const pixels = imageData.data;
+
+            let ascii = '';
+            for (let i = 0; i < height; i++) {
+                for (let j = 0; j < width; j++) {
+                    const offset = (i * width + j) * 4;
+                    const r = pixels[offset];
+                    const g = pixels[offset + 1];
+                    const b = pixels[offset + 2];
+
+                    // Calculate brightness
+                    const brightness = (r + g + b) / 3;
+                    const normalizedBrightness = brightness / 255;
+
+                    // Map to character
+                    let charIndex = Math.floor(normalizedBrightness * (chars.length - 1));
+                    
+                    if (invert) {
+                        charIndex = chars.length - 1 - charIndex;
+                    }
+
+                    ascii += chars[charIndex];
+                }
+                ascii += '\n';
+            }
+
+            return ascii;
+        }
+
+        // Play video with ASCII conversion
+        function play() {
+            if (isPlaying) return;
+            
+            isPlaying = true;
+            isRecording = true;
+            recordedFrames = [];
+            playBtn.disabled = true;
+            pauseBtn.disabled = false;
+            stopBtn.disabled = false;
+            downloadBtn.disabled = true;
+            
+            videoElement.play();
+            
+            const frameInterval = 1000 / targetFps;
+            let lastFrameTime = 0;
+
+            function renderFrame(timestamp) {
+                if (!isPlaying) return;
+
+                if (timestamp - lastFrameTime >= frameInterval) {
+                    const width = parseInt(widthSlider.value);
+                    const ascii = frameToAscii(width);
+                    asciiOutput.textContent = ascii;
+                    
+                    // Record frame for download
+                    if (isRecording) {
+                        recordedFrames.push(ascii);
+                    }
+                    
+                    const currentTime = videoElement.currentTime.toFixed(1);
+                    const duration = videoElement.duration.toFixed(1);
+                    statusDiv.textContent = 'Playing: ' + currentTime + 's / ' + duration + 's';
+                    
+                    lastFrameTime = timestamp;
+                }
+
+                if (videoElement.ended) {
+                    stop();
+                    statusDiv.textContent = 'Playback finished - Ready to download!';
+                    downloadBtn.disabled = false;
+                    isRecording = false;
+                    return;
+                }
+
+                animationId = requestAnimationFrame(renderFrame);
+            }
+
+            animationId = requestAnimationFrame(renderFrame);
+        }
+
+        // Pause playback
+        function pause() {
+            isPlaying = false;
+            isRecording = false;
+            videoElement.pause();
+            cancelAnimationFrame(animationId);
+            playBtn.disabled = false;
+            pauseBtn.disabled = true;
+            statusDiv.textContent = 'Paused';
+        }
+
+        // Stop playback
+        function stop() {
+            isPlaying = false;
+            isRecording = false;
+            videoElement.pause();
+            videoElement.currentTime = 0;
+            cancelAnimationFrame(animationId);
+            playBtn.disabled = false;
+            pauseBtn.disabled = true;
+            statusDiv.textContent = 'Stopped';
+            asciiOutput.textContent = 'Stopped';
+        }
+
+        // Download ASCII video as text file
+        function downloadAscii() {
+            if (recordedFrames.length === 0) {
+                alert('No frames recorded! Please play the video first.');
+                return;
+            }
+
+            statusDiv.textContent = 'Preparing download...';
+            
+            // Create file content with frame separators
+            const separator = '\n' + '='.repeat(80) + ' FRAME ' + '='.repeat(80) + '\n\n';
+            const content = recordedFrames.join(separator);
+            
+            // Add metadata header
+            const header = '// ASCII Video Export\n';
+            const header2 = '// Total Frames: ' + recordedFrames.length + '\n';
+            const header3 = '// FPS: ' + targetFps + '\n';
+            const header4 = '// Width: ' + widthSlider.value + ' characters\n';
+            const headerSep = '// ' + '='.repeat(80) + '\n\n';
+            
+            const fullContent = header + header2 + header3 + header4 + headerSep + content;
+            
+            // Create blob and download
+            const blob = new Blob([fullContent], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'ascii-video-' + Date.now() + '.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            
+            statusDiv.textContent = 'Downloaded ' + recordedFrames.length + ' frames!';
+        }
+
+        // Button events
+        playBtn.addEventListener('click', play);
+        pauseBtn.addEventListener('click', pause);
+        stopBtn.addEventListener('click', stop);
+        downloadBtn.addEventListener('click', downloadAscii);
+    </script>
+</body>
+</html>
